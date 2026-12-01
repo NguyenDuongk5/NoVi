@@ -98,6 +98,46 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> changePassword(
+    String currentPassword,
+    String newPassword,
+    String confirmNewPassword,
+  ) async {
+    await api.put(
+      '/api/users/me/password',
+      auth: true,
+      body: {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+        'confirmNewPassword': confirmNewPassword,
+      },
+    );
+    // Backend không thu hồi access token sau khi đổi mật khẩu.
+  }
+
+  Future<void> requestPasswordReset(String email) =>
+      api.post('/api/auth/forgot-password', body: {'email': email});
+
+  Future<void> resetPassword(
+    String email,
+    String otp,
+    String newPassword,
+    String confirmNewPassword,
+  ) => api.post(
+    '/api/auth/reset-password',
+    body: {
+      'email': email,
+      'otp': otp,
+      'newPassword': newPassword,
+      'confirmNewPassword': confirmNewPassword,
+    },
+  );
+
+  Future<void> uploadAvatar(String filePath) async {
+    await api.uploadFile('/api/media/avatar', filePath);
+    await refreshProfile();
+  }
+
   Future<void> logout() => _clear(notify: true);
   Future<void> _clear({required bool notify}) async {
     token = null;

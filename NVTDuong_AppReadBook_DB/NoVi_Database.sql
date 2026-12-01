@@ -3,7 +3,8 @@
 -- Target database: novi_test
 --
 -- This is a one-time bootstrap file. It combines novi_schema_v1.sql with:
---   002_publishing.sql, 003_personal_reading.sql, 004_read_rankings.sql.
+--   002_publishing.sql, 003_personal_reading.sql, 004_read_rankings.sql,
+--   005_similarity_versioning.sql.
 -- It intentionally contains no real account, password, token, connection
 -- string, reading history, view count or other user data.
 --
@@ -381,6 +382,14 @@ CREATE TABLE `similarity_check` (
   `novel_id` CHAR(36) NOT NULL,
   `checked_by` CHAR(36) NOT NULL,
   `status` TINYINT NOT NULL DEFAULT 0 COMMENT '0 pending, 1 processing, 2 completed, 3 failed',
+  `target_type` VARCHAR(32) NOT NULL DEFAULT 'novel',
+  `target_id` CHAR(36) NOT NULL,
+  `subject_chapter_id` CHAR(36) NULL,
+  `content_hash` CHAR(64) NOT NULL DEFAULT '',
+  `algorithm` VARCHAR(64) NOT NULL DEFAULT 'word-5gram-containment-v1',
+  `outcome` TINYINT NOT NULL DEFAULT 0 COMMENT '0 none, 1 insufficient, 2 no match, 3 matches, 4 failed',
+  `is_current` TINYINT NOT NULL DEFAULT 1,
+  `source_word_count` INT UNSIGNED NOT NULL DEFAULT 0,
   `overall_percent` DECIMAL(5,2) NULL,
   `error_message` VARCHAR(1000) NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -388,10 +397,15 @@ CREATE TABLE `similarity_check` (
   PRIMARY KEY (`check_id`),
   KEY `idx_similarity_check_novel` (`novel_id`, `created_at`),
   KEY `idx_similarity_check_queue` (`status`, `created_at`),
+  KEY `idx_similarity_target` (`target_type`, `target_id`, `created_at`),
+  KEY `idx_similarity_subject` (`novel_id`, `subject_chapter_id`, `is_current`),
   CONSTRAINT `fk_similarity_check_novel` FOREIGN KEY (`novel_id`) REFERENCES `novel` (`novel_id`) ON DELETE CASCADE,
   CONSTRAINT `fk_similarity_check_user` FOREIGN KEY (`checked_by`) REFERENCES `user` (`user_id`),
+  CONSTRAINT `fk_similarity_subject_chapter` FOREIGN KEY (`subject_chapter_id`) REFERENCES `chapter` (`chapter_id`) ON DELETE SET NULL,
   CONSTRAINT `ck_similarity_check_status` CHECK (`status` BETWEEN 0 AND 3),
-  CONSTRAINT `ck_similarity_check_percent` CHECK (`overall_percent` IS NULL OR `overall_percent` BETWEEN 0 AND 100)
+  CONSTRAINT `ck_similarity_check_percent` CHECK (`overall_percent` IS NULL OR `overall_percent` BETWEEN 0 AND 100),
+  CONSTRAINT `ck_similarity_outcome` CHECK (`outcome` BETWEEN 0 AND 4),
+  CONSTRAINT `ck_similarity_current` CHECK (`is_current` IN (0, 1))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `similarity_match` (
@@ -400,6 +414,9 @@ CREATE TABLE `similarity_match` (
   `chapter_id` CHAR(36) NOT NULL,
   `matched_chapter_id` CHAR(36) NULL,
   `similarity_percent` DECIMAL(5,2) NOT NULL DEFAULT 0.00,
+  `shared_shingles` INT UNSIGNED NOT NULL DEFAULT 0,
+  `source_excerpt` VARCHAR(1000) NULL,
+  `matched_excerpt` VARCHAR(1000) NULL,
   PRIMARY KEY (`match_id`),
   KEY `idx_similarity_match_check` (`check_id`, `similarity_percent`),
   KEY `idx_similarity_match_chapter` (`chapter_id`),

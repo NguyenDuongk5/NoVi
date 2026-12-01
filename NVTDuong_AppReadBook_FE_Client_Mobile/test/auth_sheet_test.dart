@@ -10,6 +10,7 @@ Widget _app({
   required RegisterSubmit register,
   bool dark = false,
   bool initialRegister = false,
+  VoidCallback? forgot,
 }) => MaterialApp(
   theme: ThemeData(colorSchemeSeed: const Color(0xFFE9588D)),
   darkTheme: ThemeData.dark().copyWith(
@@ -24,6 +25,7 @@ Widget _app({
       onLogin: login,
       onRegister: register,
       initialRegister: initialRegister,
+      onForgotPassword: forgot,
     ),
   ),
 );
@@ -177,5 +179,15 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('quên mật khẩu mở luồng riêng', (tester) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      _app(login: noopLogin, register: noopRegister, forgot: () => calls++),
+    );
+    await tester.tap(find.byKey(const Key('auth-forgot-password')));
+    await tester.pump();
+    expect(calls, 1);
   });
 }

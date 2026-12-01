@@ -7,6 +7,7 @@ import '../core/api.dart';
 import '../core/session.dart';
 import '../core/theme_controller.dart';
 import 'auth_sheet.dart';
+import 'account.dart';
 import 'author_application.dart';
 import 'content_report.dart';
 import 'home_widgets.dart';
@@ -774,12 +775,19 @@ class _NovelDetailPageState extends State<NovelDetailPage> {
       await showAuth(context, widget.session);
       if (!widget.session.authenticated || !mounted) return;
     }
-    final sent = await showContentReportDialog(context,
-      session: widget.session, targetType: 1, targetId: widget.novelId,
-      targetTitle: novel?.title ?? 'Truyện');
+    final sent = await showContentReportDialog(
+      context,
+      session: widget.session,
+      targetType: 1,
+      targetId: widget.novelId,
+      targetTitle: novel?.title ?? 'Truyện',
+    );
     if (sent == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đã gửi báo cáo để quản trị viên xem xét.')));
+        const SnackBar(
+          content: Text('Đã gửi báo cáo để quản trị viên xem xét.'),
+        ),
+      );
     }
   }
 
@@ -835,10 +843,18 @@ class _NovelDetailPageState extends State<NovelDetailPage> {
         ),
         PopupMenuButton<String>(
           tooltip: 'Tùy chọn',
-          onSelected: (value) { if (value == 'report') reportNovel(); },
+          onSelected: (value) {
+            if (value == 'report') reportNovel();
+          },
           itemBuilder: (_) => const [
-            PopupMenuItem(value: 'report', child: ListTile(
-              contentPadding: EdgeInsets.zero, leading: Icon(Icons.flag_outlined), title: Text('Báo cáo'))),
+            PopupMenuItem(
+              value: 'report',
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.flag_outlined),
+                title: Text('Báo cáo'),
+              ),
+            ),
           ],
         ),
       ],
@@ -1136,12 +1152,19 @@ class _ReaderPageState extends State<ReaderPage> {
       await showAuth(context, widget.session);
       if (!widget.session.authenticated || !mounted) return;
     }
-    final sent = await showContentReportDialog(context,
-      session: widget.session, targetType: 2, targetId: chapter!.id,
-      targetTitle: 'Chương ${chapter!.number}: ${chapter!.title}');
+    final sent = await showContentReportDialog(
+      context,
+      session: widget.session,
+      targetType: 2,
+      targetId: chapter!.id,
+      targetTitle: 'Chương ${chapter!.number}: ${chapter!.title}',
+    );
     if (sent == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đã gửi báo cáo để quản trị viên xem xét.')));
+        const SnackBar(
+          content: Text('Đã gửi báo cáo để quản trị viên xem xét.'),
+        ),
+      );
     }
   }
 
@@ -1568,6 +1591,26 @@ class ProfilePage extends StatelessWidget {
             title: const Text('Sửa hồ sơ'),
             onTap: () => editProfile(context, session),
           ),
+          ListTile(
+            key: const Key('profile-avatar'),
+            leading: const Icon(Icons.account_circle_outlined),
+            title: const Text('Ảnh đại diện'),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => AvatarPage(session: session)),
+            ),
+          ),
+          ListTile(
+            key: const Key('profile-change-password'),
+            leading: const Icon(Icons.password_outlined),
+            title: const Text('Đổi mật khẩu'),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ChangePasswordPage(session: session),
+              ),
+            ),
+          ),
           if (u.role == 0 || u.role == 1)
             ListTile(
               key: const Key('profile-author-application'),
@@ -1660,8 +1703,14 @@ Future<void> showAuth(BuildContext context, Session session) async {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) =>
-        AuthSheet(onLogin: session.login, onRegister: session.register),
+    builder: (_) => AuthSheet(
+      onLogin: session.login,
+      onRegister: session.register,
+      onForgotPassword: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => ForgotPasswordPage(session: session)),
+      ),
+    ),
   );
   if (result != null && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(

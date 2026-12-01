@@ -20,12 +20,14 @@ class AuthSheet extends StatefulWidget {
     required this.onRegister,
     this.initialRegister = false,
     this.popOnSuccess = true,
+    this.onForgotPassword,
   });
 
   final LoginSubmit onLogin;
   final RegisterSubmit onRegister;
   final bool initialRegister;
   final bool popOnSuccess;
+  final VoidCallback? onForgotPassword;
 
   @override
   State<AuthSheet> createState() => _AuthSheetState();
@@ -353,6 +355,17 @@ class _AuthSheetState extends State<AuthSheet> {
                       )
                     : Text(_register ? 'Đăng ký' : 'Đăng nhập'),
               ),
+              if (!_register && widget.onForgotPassword != null)
+                TextButton(
+                  key: const Key('auth-forgot-password'),
+                  onPressed: _busy
+                      ? null
+                      : () {
+                          Navigator.of(context).pop();
+                          widget.onForgotPassword!();
+                        },
+                  child: const Text('Quên mật khẩu?'),
+                ),
               TextButton(
                 key: const Key('auth-switch'),
                 onPressed: _busy ? null : _switchMode,

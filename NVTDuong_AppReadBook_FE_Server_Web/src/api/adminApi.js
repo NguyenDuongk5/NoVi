@@ -12,6 +12,8 @@ export const publishingAdminApi = {
   moderationQueue: (page, pageSize) => api.get('/api/admin/moderation', { params: { page, pageSize } }),
   moderationDetail: (type, id) => api.get(`/api/admin/moderation/${encodeURIComponent(type)}/${id}`),
   decideModeration: (type, id, approve, reason) => api.post(`/api/admin/moderation/${encodeURIComponent(type)}/${id}/decision`, { approve, reason }),
+  similarityResult: (type, id) => api.get(`/api/admin/moderation/${encodeURIComponent(type)}/${id}/similarity-check`),
+  runSimilarity: (type, id) => api.post(`/api/admin/moderation/${encodeURIComponent(type)}/${id}/similarity-check`),
 }
 
 export const administrationApi = {
